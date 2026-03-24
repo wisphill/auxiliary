@@ -59,5 +59,16 @@ services:
     environment:
       - JAVA_OPTS=-Djenkins.install.runSetupWizard=true
 
+  playwright-mcp:
+    image: yuulya/playwright-mcp-server:v1.0.0
+    container_name: playwright-mcp
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - playwright-browsers:/ms-playwright
+    shm_size: 1gb
+
 volumes:
   jenkins_home:
+  playwright-browsers:

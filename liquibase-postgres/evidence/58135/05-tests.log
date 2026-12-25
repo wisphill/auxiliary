@@ -1,0 +1,50 @@
+BEGIN
+                                                                           Table "public.loyalty_session_events"
+            Column            |           Type           | Collation | Nullable |                      Default                       | Storage  | Compression | Stats target | Description 
+------------------------------+--------------------------+-----------+----------+----------------------------------------------------+----------+-------------+--------------+-------------
+ id                           | bigint                   |           | not null | nextval('loyalty_session_events_id_seq'::regclass) | plain    |             |              | 
+ session_id                   | character varying(128)   |           | not null |                                                    | extended |             |              | 
+ sales_org                    | character varying(10)    |           | not null |                                                    | extended |             |              | 
+ username                     | character varying(255)   |           | not null |                                                    | extended |             |              | 
+ customer_code                | text                     |           | not null |                                                    | extended |             |              | 
+ loyalty_order_type           | character varying(25)    |           | not null |                                                    | extended |             |              | 
+ event_type                   | character varying(25)    |           | not null |                                                    | extended |             |              | 
+ status                       | character varying(25)    |           | not null |                                                    | extended |             |              | 
+ raw_loyalty_request_payload  | jsonb                    |           |          |                                                    | extended |             |              | 
+ raw_loyalty_session_response | jsonb                    |           |          |                                                    | extended |             |              | 
+ effects                      | jsonb                    |           |          |                                                    | extended |             |              | 
+ created_at                   | timestamp with time zone |           | not null | now()                                              | plain    |             |              | 
+ updated_at                   | timestamp with time zone |           | not null | now()                                              | plain    |             |              | 
+Indexes:
+    "loyalty_session_events_pkey" PRIMARY KEY, btree (id)
+    "idx_loyalty_session_events_session_id" btree (session_id)
+Check constraints:
+    "chk_loyalty_session_events_event_type" CHECK (event_type::text = ANY (ARRAY['CLOSE_SESSION'::character varying, 'ADJUSTMENT'::character varying]::text[]))
+    "chk_loyalty_session_events_order_type" CHECK (loyalty_order_type::text = ANY (ARRAY['ACCRUAL_ONLY'::character varying, 'REDEMPTION'::character varying]::text[]))
+    "chk_loyalty_session_events_status" CHECK (status::text = ANY (ARRAY['PENDING'::character varying, 'SUCCEEDED'::character varying, 'FAILED'::character varying, 'CANCELLING'::character varying, 'CANCELLED'::character varying]::text[]))
+Not-null constraints:
+    "loyalty_session_events_id_not_null" NOT NULL "id"
+    "loyalty_session_events_session_id_not_null" NOT NULL "session_id"
+    "loyalty_session_events_sales_org_not_null" NOT NULL "sales_org"
+    "loyalty_session_events_username_not_null" NOT NULL "username"
+    "loyalty_session_events_customer_code_not_null" NOT NULL "customer_code"
+    "loyalty_session_events_loyalty_order_type_not_null" NOT NULL "loyalty_order_type"
+    "loyalty_session_events_event_type_not_null" NOT NULL "event_type"
+    "loyalty_session_events_status_not_null" NOT NULL "status"
+    "loyalty_session_events_created_at_not_null" NOT NULL "created_at"
+    "loyalty_session_events_updated_at_not_null" NOT NULL "updated_at"
+Access method: heap
+
+NOTICE:  PASS defaults, repeated session, JSONB, both order/event types, all five statuses
+NOTICE:  PASS rejected invalid loyalty_order_type via chk_loyalty_session_events_order_type
+NOTICE:  PASS rejected invalid event_type via chk_loyalty_session_events_event_type
+NOTICE:  PASS rejected invalid status via chk_loyalty_session_events_status
+NOTICE:  PASS required session_id
+NOTICE:  PASS session_id index
+DO
+ROLLBACK
+ remaining_test_rows 
+---------------------
+                   0
+(1 row)
+

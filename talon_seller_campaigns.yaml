@@ -1,0 +1,7 @@
+# Each tier samples whole percentages and minimum seller subtotals in steps of 10, inclusive.
+application: 34
+seed: 194
+tiers:
+  - {name: small, percent: [5, 9], minimum: [50, 150]}
+  - {name: medium, percent: [10, 14], minimum: [160, 300]}
+  - {name: large, percent: [15, 20], minimum: [310, 500]}

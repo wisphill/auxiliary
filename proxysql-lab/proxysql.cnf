@@ -1,0 +1,11 @@
+datadir="/var/lib/proxysql"
+admin_variables={admin_credentials="admin:admin"; mysql_ifaces="127.0.0.1:6032"}
+mysql_variables={interfaces="127.0.0.1:6033"; threads=2; monitor_enabled=false}
+pgsql_variables={authentication_method=3; eventslog_flush_size=0; auditlog_flush_size=0; eventslog_filename="/logs/query"; eventslog_format=2; eventslog_default_log=1; auditlog_filename="/logs/session"; interfaces="0.0.0.0:6133"; threads=2; monitor_enabled=false}
+pgsql_servers=({address="db";port=5432;hostgroup=10})
+pgsql_users=({username="lab_writer";password="lab_backend_only";default_hostgroup=10;active=1})
+
+pgsql_query_rules=(
+ {rule_id=10;active=1;match_pattern="^[[:space:]]*DELETE[[:space:]]+FROM[[:space:]]+demo[[:space:]]+WHERE[[:space:]]+id[[:space:]]*(=|<=)[[:space:]]*([0-9]+|[$]1)[[:space:]]*;?[[:space:]]*$";apply=1;log=1},
+ {rule_id=20;active=1;match_pattern="(^|[^a-z_])(DELETE|TRUNCATE|DROP|UPDATE|ALTER)([^a-z_]|$)";error_msg="LAB_PROXY_BLOCK: restricted SQL";apply=1;log=1}
+)

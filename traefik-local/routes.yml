@@ -1,0 +1,57 @@
+http:
+  routers:
+    # previews begin
+    playground-preview-main:
+      rule: "Path(`/main/api/rewards/query`) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`)"
+      priority: 200
+      entryPoints: [web]
+      middlewares: [playground-path, preview-main]
+      service: preview-main
+    preview-main:
+      rule: "Path(`/main/api/rewards/query`)"
+      priority: 150
+      entryPoints: [web]
+      middlewares: [query-path, preview-main]
+      service: preview-main
+    # previews end
+    rewards-playground:
+      rule: "Path(`/query/api/rewards`) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`)"
+      priority: 200
+      entryPoints: [web]
+      middlewares: [playground-path]
+      service: rewards
+    rewards-uat:
+      rule: "Path(`/query/api/rewards`)"
+      priority: 100
+      entryPoints: [web]
+      middlewares: [query-path]
+      service: rewards
+    rewards:
+      rule: "PathPrefix(`/`)"
+      priority: 1
+      entryPoints: [web]
+      service: rewards
+  middlewares:
+    # previews begin
+    preview-main:
+      headers:
+        customResponseHeaders:
+          X-Rewards-Preview: "main-1cb33ed-7101"
+    # previews end
+    playground-path:
+      replacePath:
+        path: /
+    query-path:
+      replacePath:
+        path: /query
+  services:
+    # previews begin
+    preview-main:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:7101"
+    # previews end
+    rewards:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:7099"

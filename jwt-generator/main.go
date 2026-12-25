@@ -25,7 +25,7 @@ type claims struct {
 func main() {
 	username := flag.String("username", "mock-customer", "JWT username")
 	role := flag.String("role", "Client User", "eZRx database role")
-	ttl := flag.Duration("ttl", 10*time.Minute, "token lifetime")
+	ttl := flag.Duration("ttl", 100*time.Minute, "token lifetime")
 	flag.Parse()
 
 	if err := loadEnv(".env"); err != nil {

@@ -1,0 +1,33 @@
+ server_version 
+----------------
+ 18.7
+(1 row)
+
+ schemaname | count 
+------------+-------
+ public     |   156
+ schema1    |   168
+ test_data  |    18
+(3 rows)
+
+ history_rows 
+--------------
+          155
+(1 row)
+
+   filename   |                                             id                                              | exectype |               md5sum               
+--------------+---------------------------------------------------------------------------------------------+----------+------------------------------------
+ 1.49/001.sql | EZRX-55762-create-loyalty-accounts                                                          | EXECUTED | 9:4835b5cbf0e97c1ed0d6bbc51131bebb
+ 1.49/002.sql | EZRX-55762-create-loyalty-tnc-tables                                                        | EXECUTED | 9:107818c22fffb01ca66d4ab12c283f5e
+ 1.49/003.sql | EZRX-55762-add-loyalty-account-tnc-columns                                                  | EXECUTED | 9:c55c56f71c43a12702f03883bd976f2f
+ 1.49/004.sql | EZRX-56080-be-ez-rx-loyalty-program-integration-loyalty-profile-update-profile-in-talon-one | EXECUTED | 9:0b713784bb4c7bdd73b69e007119e8d2
+ 1.49/005.sql | EZRX-57009-add-enable-auto-bonus-delete-column                                              | EXECUTED | 9:4d92990ca9b0366322deed4bdae0859c
+ 1.49/006.sql | EZRX-57009-enable-auto-bonus-delete-by-market                                               | EXECUTED | 9:3308217a38d095059e5a224565746816
+ 1.49/007.sql | EZRX-57397-add-tnc-version-to-loyalty-tnc-acceptances                                       | EXECUTED | 9:8d8b346339717ed75cf196da9e02f22b
+(7 rows)
+
+ events_table | id_sequence | session_index 
+--------------+-------------+---------------
+              |             | 
+(1 row)
+

@@ -1,0 +1,47 @@
+name: auxiliary-proxysql-lab
+services:
+  db:
+    networks: [storage]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sandbox
+      POSTGRES_PASSWORD: local_lab_admin_only
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres -d sandbox"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  proxy:
+    networks: [front, storage]
+    image: proxysql/proxysql:3.1.14
+    ports:
+      - "127.0.0.1:16133:6133"
+    volumes:
+      - ./proxysql.cnf:/etc/proxysql.cnf:ro
+      - ./logs:/logs
+    tmpfs:
+      - /var/lib/proxysql
+    depends_on:
+      db:
+        condition: service_healthy
+  client:
+    profiles: [test]
+    image: postgres:16-alpine
+    networks: [front]
+    environment:
+      PGHOST: proxy
+      PGPORT: "6133"
+      PGUSER: lab_writer
+      PGPASSWORD: lab_backend_only
+      PGDATABASE: sandbox
+    entrypoint: ["sleep","infinity"]
+    tmpfs:
+      - /var/lib/postgresql/data
+networks:
+  front: {}
+  storage:
+    internal: true

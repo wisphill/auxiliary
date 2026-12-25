@@ -1,0 +1,19 @@
+name: traefik-local
+
+services:
+  traefik:
+    image: traefik:v3.3
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/routes.yml
+      - --providers.file.watch=true
+      - --accesslog=true
+    ports:
+      - "127.0.0.1:8099:80"
+    volumes:
+      - ./routes.yml:/etc/traefik/routes.yml:ro
+    restart: unless-stopped
+
+networks:
+  default:
+    enable_ipv6: true

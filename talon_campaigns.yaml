@@ -1,0 +1,16 @@
+# Test sandbox. One named preset per campaign. Counts are per run.
+application_id: 34
+campaigns:
+  emma:
+    # Sample Campaigns / 86, Emma Test 2. Positive total, automatic 10% discount.
+    template_id: 6
+    prefix: Emma-Test-2
+    count: 1
+  welcome:
+    # Test / 53, C01 Welcome. Match ezrx_onboarded with LoyaltyOptIn.
+    template_id: 5
+    prefix: C01-Welcome
+    count: 1
+    times:
+      onboard_start: "2026-12-01T00:00:00Z"
+      onboard_end: "2027-02-01T00:00:00Z"

@@ -1,0 +1,20 @@
+####################################################
+##   _     _             _ _                      ##
+##  | |   (_)           (_) |                     ##
+##  | |    _  __ _ _   _ _| |__   __ _ ___  ___   ##
+##  | |   | |/ _` | | | | | '_ \ / _` / __|/ _ \  ##
+##  | |___| | (_| | |_| | | |_) | (_| \__ \  __/  ##
+##  \_____/_|\__, |\__,_|_|_.__/ \__,_|___/\___|  ##
+##              | |                               ##
+##              |_|                               ##
+##                                                ## 
+##  Get documentation at docs.liquibase.com       ##
+##  Get certified courses at learn.liquibase.com  ## 
+##                                                ##
+####################################################
+Starting Liquibase at 02:32:59 using Java 17.0.14 (version 4.31.1 #6739 built at 2025-02-13 13:46+0000)
+Liquibase Version: 4.31.1
+Liquibase Open Source 4.31.1 by Liquibase
+1 changeset has not been applied to postgres@jdbc:postgresql://ezrx-58135-pg:5432/verify
+     1.49/008.sql::EZRX-58135-create-loyalty-session-events::PhiNguyen
+Liquibase command 'status' was executed successfully.

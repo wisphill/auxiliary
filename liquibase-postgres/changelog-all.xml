@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Test-only master changelog. Keep the production changelog.xml unchanged. -->
+    <includeAll path="../changelog/dbsql" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.17" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.18" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.19" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.20" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.21" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.23" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.24" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.25" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.26" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.27" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.28" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.29" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.30" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.31" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.32" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.33" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.34" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.35" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.36" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.37" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.38" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.39" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.40" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.41" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.42" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.43" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.44" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.45" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.46" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.46.02" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.47" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.48" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/1.49" relativeToChangelogFile="true"/>
+    <includeAll path="../changelog/db-system-migration" relativeToChangelogFile="true"/>
+</databaseChangeLog>

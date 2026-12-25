@@ -1,0 +1,39 @@
+name: liquibase-verify
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-liquibase_verify}
+      POSTGRES_USER: ${POSTGRES_USER:-liquibase}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-liquibase}
+    ports:
+      - "${POSTGRES_PORT:-54329}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  liquibase:
+    image: liquibase/liquibase:4.31.1
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /liquibase/verify
+    volumes:
+      - ../../liquibase/ezrxplus:/liquibase/changelog:ro
+      - ./:/liquibase/verify:ro
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-liquibase_verify}
+      LIQUIBASE_COMMAND_USERNAME: ${POSTGRES_USER:-liquibase}
+      LIQUIBASE_COMMAND_PASSWORD: ${POSTGRES_PASSWORD:-liquibase}
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog-all.xml
+      LIQUIBASE_SEARCH_PATH: /liquibase/verify,/liquibase/changelog
+    command: ["status", "--verbose"]
+
+volumes:
+  postgres-data:

@@ -1,4 +1,19 @@
-# Talon.One campaign copies (WSL)
+# Talon.One development tools
+
+From the repository root in Bash, create a Python environment once and activate it for each session.
+
+```bash
+python3 -m venv talon-scripts/.venv
+source talon-scripts/.venv/bin/activate
+python3 -m pip install -r talon-scripts/requirements.txt
+bash talon-scripts/run.sh --help
+bash talon-scripts/run.sh campaigns template emma --count 1
+bash talon-scripts/run.sh bootstrap sellers --export-sellers talon-scripts/preview.csv
+```
+
+Both examples work offline. Output paths are relative to the calling directory. Use a new filename for each export. The launcher forwards flags to the matching Python script. The WSL recovery script `talon_seller_resume.py` can apply changes automatically and remains a separate manual operation.
+
+## Campaign copies (WSL)
 
 Start in the `auxiliary` repository root. The scripts and YAML templates live in `talon-scripts/`. The seller plans and candidate CSV are in `talon-scripts/test-data/`. Install PyYAML for templates and requests for the seller fill script.
 

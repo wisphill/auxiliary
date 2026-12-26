@@ -38,11 +38,4 @@ See each folder for setup. The JWT tool needs Go and a local secret to generate 
 
 ## Repository architecture
 
-Keep one top-level folder per independently runnable component. Related containers that form one lab share a folder. A standalone service and its counterpart in `dev.toolchain` have separate data volumes. Keep the existing toolchain directory name and Compose project names stable so Docker can reuse local state.
-
-- **Docker services** own a `compose.yaml`, a README and any required configuration. Give new projects a unique name, bind published ports to loopback by default, and document a readiness check, shutdown and data retention. The imported toolchain retains its original `docker-compose.yml` and host bindings. Use it on a trusted development machine.
-- **Manual tools** expose `bash <folder>/run.sh` and keep native commands available. Forward arguments and exit codes. Resolve packaged files relative to the script and user-supplied paths relative to the caller. Keep dependencies, fixtures and ignored runtime files inside the component.
-- **Skills** live in `.agents/skills/<name>/SKILL.md`. Use [$aux-service](.agents/skills/aux-service/SKILL.md) for Compose projects and [$aux-tool](.agents/skills/aux-tool/SKILL.md) for manual tools. Each skill describes how to run, extend and verify its component type.
-- **Documentation** shared across components lives in [docs](docs/). Keep setup, examples and troubleshooting next to their component. Update the table when adding a folder.
-
-Use development credentials and synthetic fixtures. Keep real secrets, generated tokens and local data out of Git. This repository is for development only.
+Read [architecture.md](architecture.md) for component boundaries, configuration, data ownership and how to add a tool or service. The repository includes two Codex skills, [$aux-service](.agents/skills/aux-service/SKILL.md) and [$aux-tool](.agents/skills/aux-tool/SKILL.md).

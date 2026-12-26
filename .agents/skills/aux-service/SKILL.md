@@ -18,4 +18,4 @@ Expect PONG. If the port is occupied, check the owner and use an available overr
 
 For `dev.toolchain`, use the Makefile for the full stack. `make upd` changes macOS DNS with sudo. For validation alone use a sample COLIMA_IP with Compose config. Preserve project names, volume keys, mount paths and existing Make targets.
 
-For new services follow the root architecture. Check existing port assignments, add a health check and document a protocol-level probe. Verify config, startup and the probe when Docker is available. Distinguish static checks from live results.
+For new services follow the [repository architecture](../../../architecture.md#docker-services-and-labs). Check existing port assignments, add a health check and document a protocol-level probe. Verify config, startup and the probe when Docker is available. Distinguish static checks from live results.

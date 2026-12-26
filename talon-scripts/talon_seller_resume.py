@@ -24,6 +24,7 @@ for attempt in range(1, 13):
     with log.open('a') as f:
         print('Resuming after transient failure', attempt, flush=True, file=f)
         result = subprocess.run([sys.executable, '-uB', 'talon_seller_campaigns.py',
-                                 '--count', '6000', '--apply'], stdout=f, stderr=subprocess.STDOUT)
+                                 '--count', '6000', '--apply'], cwd=Path(__file__).resolve().parent,
+                                stdout=f, stderr=subprocess.STDOUT)
     if result.returncode == 0:
         break

@@ -1,9 +1,11 @@
 # Talon.One campaign copies (WSL)
 
+Start in the `auxiliary` repository root. The scripts and YAML templates live in `talon-scripts/`. The seller plans and candidate CSV are in `talon-scripts/test-data/`. Install PyYAML for templates and requests for the seller fill script.
+
 This utility targets the Test sandbox, application 34. It uses Python 3 standard library and the Talon.One Management API. The API key created for this workflow is stored in `~/.config/talon-loadtest/management-key` inside Ubuntu WSL; keep this file private. The key expires on 2027-01-24 and is scoped to application 34.
 
 ```sh
-cd /mnt/c/Users/PhiNguyen/yuu/auxiliary
+cd talon-scripts
 export TALON_MANAGEMENT_API_KEY="$(cat ~/.config/talon-loadtest/management-key)"
 python3 talon_campaigns.py list
 # Create one disabled copy, then delete it and verify deletion:
@@ -37,13 +39,13 @@ Creation reads TALON_TEMPLATE_API_KEY or ~/.config/talon-loadtest/template-key. 
 
 ## Resumable bootstrap (Ubuntu WSL)
 
-Run from auxiliary. Each listed step is independent. A failed step is reported with a nonzero final exit status, while the remaining selected steps continue. Use --skip sellers to intentionally omit a blocked step.
+Run from `auxiliary/talon-scripts`. Each listed step is independent. A failed step is reported with a nonzero final exit status, while the remaining selected steps continue. Use --skip sellers to intentionally omit a blocked step.
 
     python3 talon_bootstrap.py sellers
     python3 talon_bootstrap.py sellers --apply
     python3 talon_bootstrap.py sellers emma welcome --skip sellers --batch trial01
 
-The sellers step targets Seller-PhilTest1 through Seller-PhilTest100. It needs TALON_ATTRIBUTES_API_KEY or ~/.config/talon-loadtest/attributes-key for GET /v1/attributes, GET /v1/attributes/{attributeId} and POST /v1/attributes/{attributeId}/allowed_list/import. Preview reads the current list. Only application 34 is assumed. For shared attributes, specify --apps with the complete authorized set only after checking scope. Never upload Seller-PhilTest.candidates.csv directly because imports replace existing values. An unreadable external list blocks updates and prevents blind retries.
+The sellers step targets Seller-PhilTest1 through Seller-PhilTest100. It needs TALON_ATTRIBUTES_API_KEY or ~/.config/talon-loadtest/attributes-key for GET /v1/attributes, GET /v1/attributes/{attributeId} and POST /v1/attributes/{attributeId}/allowed_list/import. Preview reads the current list. Only application 34 is assumed. For shared attributes, specify --apps with the complete authorized set only after checking scope. Never upload `test-data/Seller-PhilTest.candidates.csv` directly because imports replace existing values. An unreadable external list blocks updates and prevents blind retries.
 
 Campaign template and copy commands now use stable names per batch, source/configuration and index. Reuse --batch to resume sequential runs, or change it for a fresh batch. A matching name is skipped even with --cleanup. Earlier random names are not matched. Avoid concurrent runs of the same batch. On an ambiguous write wait for API visibility before resuming. This is not a distributed lock.
 
@@ -54,4 +56,4 @@ Campaign template and copy commands now use stable names per batch, source/confi
 
 Attribute 56 is shared. Import 193 submitted the three original suggestions plus Seller-PhilTest1 through Seller-PhilTest100. When the external list is enabled, GET returns only the original suggestions. A local receipt in ~/.config/talon-loadtest/allowed-list-56.json avoids replaying that import. It does not detect subsequent remote edits. Never replace an unreadable list from this receipt.
 
-The session checker reads the open session 8 in Sample Campaigns (1) via the Integration API. Its historical integration ID contains 34 but the key selects app 1. The checker uses TALON_INTEGRATION_KEY or the matching Asia deployment in the sibling rewards-service/.env. It verifies 100 cart items with attributes.sellerId and skips matching data. --apply can restore the test cart via a real PUT. This checks persistence only. A value outside the picklist was also accepted by the session endpoint.
+The session checker reads the open session 8 in Sample Campaigns (1) via the Integration API. Its historical integration ID contains 34 but the key selects app 1. The checker uses TALON_INTEGRATION_KEY or the matching Asia deployment in `rewards-service/.env` alongside the `auxiliary` repository. It verifies 100 cart items with attributes.sellerId and skips matching data. --apply can restore the test cart via a real PUT. This checks persistence only. A value outside the picklist was also accepted by the session endpoint.

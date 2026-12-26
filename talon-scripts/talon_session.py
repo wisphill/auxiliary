@@ -19,7 +19,7 @@ def get_key():
     key = os.getenv('TALON_INTEGRATION_KEY', '').strip()
     if not key:
         host = ''
-        for line in (Path(__file__).resolve().parents[1] / 'rewards-service/.env').read_text().splitlines():
+        for line in (Path(__file__).resolve().parents[2] / 'rewards-service/.env').read_text().splitlines():
             m = re.match(r'^TALON_(BASE_URL|INTEGRATION_KEY)\s*[:=]\s*(.*)', line)
             if not m:
                 continue

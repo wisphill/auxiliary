@@ -1,11 +1,11 @@
 # ProxySQL lab cho PostgreSQL
 
-Chạy PowerShell 7 tại thư mục này với Docker Desktop ở chế độ Linux containers.
+Chạy Bash tại thư mục này với Docker Compose v2 và Python 3.
 
-```powershell
-docker compose up -d
+```bash
+bash start.sh
 # Sau khi ProxySQL khởi động, kiểm tra trên bộ dữ liệu mẫu 200 dòng
-./test.ps1
+bash test.sh
 # Tùy chọn mở psql tương tác qua ProxySQL
 docker compose run --rm --entrypoint psql client -X -w
 ```
@@ -18,13 +18,23 @@ Chọn PostgreSQL, Database Native. Host 127.0.0.1, port 16133, database sandbox
 
 DBeaver → ProxySQL → PostgreSQL dùng cùng tài khoản lab_writer. Khi đổi mật khẩu phải cập nhật role trong PostgreSQL, pgsql_users trong proxysql.cnf và client kiểm thử trong compose.yaml. init.sql chỉ chạy khi khởi tạo database. Mật khẩu mẫu trong repo chỉ dùng cho lab.
 
-Chỉ proxy công bố cổng trên loopback. Máy B qua LAN chưa thể truy cập. Trước khi triển khai nhiều máy cần cấu hình TLS, xác thực riêng từng người, giới hạn IP truy cập proxy và chỉ cho phép proxy truy cập DB. Kiểm thử dùng psql, chưa kiểm tra DBeaver hay IP qua NAT.
+Chạy compose.yaml mặc định chỉ mở localhost. Để chia sẻ thêm qua Tailscale, dùng cấu hình bên dưới. Không có cổng host cho PostgreSQL gốc.
+
+## Tailscale trên máy A
+
+```bash
+bash start.sh --tailscale
+```
+
+Máy B dùng DBeaver với IP Tailscale của máy A và port 16133. Giữ thông tin đăng nhập của lab. Script tự tìm IP Tailscale. Kết nối phụ thuộc vào quyền truy cập của tailnet và tường lửa máy A. Những thiết bị được phép tới cổng này có thể thử đăng nhập bằng thông tin mẫu. Chỉ dùng dữ liệu giả. IP client trong log có thể bị Docker NAT thay đổi.
+
+Để ngừng chia sẻ và giữ localhost, chạy `docker compose -f compose.yaml up -d --no-deps --force-recreate proxy`. Các phiên qua proxy sẽ ngắt.
 
 ## Xem log gần nhất
 
-```powershell
-$file = Get-ChildItem ./logs/query.* | Sort-Object LastWriteTime | Select-Object -Last 1
-Get-Content $file.FullName -Tail 20 -Wait | ForEach-Object { $_ | ConvertFrom-Json | Select-Object starttime,client,username,event,query,error,hostgroup_id }
+```bash
+files=(logs/query.*)
+tail -n 20 -f "${files[${#files[@]}-1]}"
 ```
 
 Ctrl+C để dừng xem. logs/session.* lưu sự kiện kết nối. Trong bài thử, câu bị proxy từ chối có hostgroup_id -1, không nên dùng riêng trường này để kết luận kết quả truy vấn. Prepared statement có thể chỉ ghi $1. Log không xác nhận giao dịch đã commit. Log cũ bao gồm các lần thiết lập ban đầu. Bảo vệ và giới hạn thời gian lưu vì SQL có thể chứa dữ liệu nhạy cảm.
@@ -35,9 +45,8 @@ Rule 10 cho phép dạng DELETE FROM demo WHERE id = hoặc <= với số nguyê
 
 ## Dừng và đặt lại
 
-```powershell
+```bash
 docker compose down
 ```
 
-Database nằm trên tmpfs, mất dữ liệu khi dừng container DB. Lần chạy mới khởi tạo 200 dòng từ init.sql. File log vẫn ở đây. Khi sửa proxysql.cnf chạy docker compose up -d --no-deps --force-recreate proxy để nạp lại.
-
+Database nằm trên tmpfs, mất dữ liệu khi dừng container DB. Lần chạy mới khởi tạo 200 dòng từ init.sql. File log vẫn ở đây. Khi sửa proxysql.cnf chạy bash start.sh --no-deps --force-recreate proxy để nạp lại.

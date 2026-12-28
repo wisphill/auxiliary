@@ -1,0 +1,4 @@
+services:
+  proxy:
+    ports:
+      - "${TAILSCALE_IP:?Use start.sh --tailscale}:16133:6133"

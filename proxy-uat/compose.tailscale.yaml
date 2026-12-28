@@ -1,0 +1,8 @@
+services:
+  proxy:
+    ports:
+      - "${TAILSCALE_IP:?Use start.sh --tailscale}:16134:6133"
+  check:
+    environment:
+      PGHOST: "${TAILSCALE_IP:?Use start.sh --tailscale}"
+      PGPORT: "16134"

@@ -8,9 +8,9 @@ is not changed.
 
 ## Start PostgreSQL
 
-```powershell
-cd C:\Users\PhiNguyen\yuu\auxiliary\liquibase-postgres
-Copy-Item .env.example .env
+```bash
+cd liquibase-postgres
+cp -n .env.example .env
 docker compose up -d postgres
 docker compose ps
 ```
@@ -28,7 +28,7 @@ password: liquibase
 No context or label filter is configured, so every changeset in every included
 directory is considered.
 
-```powershell
+```bash
 # Parses and validates the changelog structure.
 docker compose --profile tools run --rm liquibase validate
 
@@ -52,7 +52,7 @@ and changeset ID.
 The repository's production `changelog.xml` currently includes both `1.49` and `1.50`.
 Use it instead of the test master changelog when verifying both releases:
 
-```powershell
+```bash
 docker compose --profile tools run --rm liquibase --changelog-file=changelog.xml update
 ```
 
@@ -60,14 +60,14 @@ The 1.49 changesets explicitly target all 11 supported markets:
 `my,hk,id,kh,kr,mm,ph,sg,th,tw,vn`. They remain constrained to the `dev`,
 `stg`, `uat`, and `prod` contexts:
 
-```powershell
+```bash
 # Runs eligible changesets for Malaysia. Substitute any of the 11 labels above.
 docker compose --profile tools run --rm liquibase update --changelog-file=changelog.xml --label-filter=my
 ```
 
 ## Inspect and reset
 
-```powershell
+```bash
 # List the Liquibase execution history.
 docker compose exec postgres psql -U liquibase -d liquibase_verify -c 'SELECT id, author, filename, dateexecuted FROM databasechangelog ORDER BY orderexecuted;'
 
@@ -86,10 +86,10 @@ docker compose down -v
 on PostgreSQL 18.7. The Compose commands below use the separate local development
 database. The dedicated XML includes only 1.49/008.sql.
 
-```powershell
+```bash
 docker compose --profile tools run --rm liquibase --changelog-file=changelog-58135.xml status --verbose --context-filter=uat --label-filter=my
 docker compose --profile tools run --rm liquibase --changelog-file=changelog-58135.xml update --context-filter=uat --label-filter=my
-Get-Content -Raw test-58135.sql | docker compose exec -T postgres psql -X -U liquibase -d liquibase_verify
+docker compose exec -T postgres psql -X -U liquibase -d liquibase_verify < test-58135.sql
 ```
 
 Use an empty local events table for the assertions. They roll back the inserted

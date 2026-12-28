@@ -16,14 +16,19 @@ Choose a folder boundary based on what a developer runs together. Keep a databas
 
 Skills guide Codex through the same commands a developer can run manually. A component must remain usable without Codex.
 
+## Bash portability
+
+[AGENTS.md](AGENTS.md) applies to every component. Use Bash for host automation on WSL, Ubuntu and macOS. Keep application code in its native language. Use [the Docker helper](scripts/docker.sh) to handle CLI and path differences.
+
 ## Docker services and labs
 
 Give each new Compose project a unique, stable `name` in its own `compose.yaml`. Keep internal connections on the project network. Publish only the ports needed by host clients and bind them to loopback by default. Provide a configurable host port when collisions are likely.
 
 - [Redis](redis-local/compose.yaml) runs independently. The host connects to `127.0.0.1:6379`, and Redis persists data in a project-scoped volume.
 - [ProxySQL](proxysql-lab/compose.yaml) publishes the proxy and keeps PostgreSQL on an internal network. Its client runs on demand.
+- [Proxy UAT](proxy-uat/README.md) reads sibling service settings and loads its configuration into container memory.
 - [Liquibase](liquibase-postgres/compose.yaml) runs migrations as a one-off job against the lab database. The changelogs come from the sibling `liquibase` checkout.
-- [Traefik](traefik-local/compose.yaml) reads routes from its folder. Its branch preview helper also uses a host checkout of `rewards-service` and user-level systemd services.
+- [Traefik](traefik-local/compose.yaml) reads routes from its folder. Its branch preview helper also uses a host checkout of `rewards-service` and user-level systemd services or a detached process with a PID file.
 
 Document startup, readiness, a functional check and shutdown in the component README. Use `docker compose down` for normal teardown. Treat volume deletion as a separate reset operation.
 
@@ -33,7 +38,7 @@ Document startup, readiness, a functional check and shutdown in the component RE
 
 The stack's Redis and standalone Redis use separate volumes but both default to host port 6379. To run both, set `REDIS_PORT=6380` in `redis-local/.env`. The standalone instance then listens on host port 6380 while its container still uses 6379.
 
-Use the full stack on a trusted development machine. `make upd` changes macOS DNS for Colima, and Jenkins runs privileged with Docker socket access. `make stop` brings down the containers and leaves the host resolver configuration in place.
+Use the full stack on a trusted development machine. On macOS with Colima, `make upd` changes DNS, and Jenkins runs privileged with Docker socket access. `make stop` brings down the containers and leaves the host resolver configuration in place.
 
 ## Manual tools
 

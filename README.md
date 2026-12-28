@@ -2,6 +2,12 @@
 
 Local development services and command-line tools. Each folder owns its dependencies, configuration and instructions. Choose one component and run it independently. There is no repository-wide startup step.
 
+## Supported shells
+
+Use Bash 3.2 or newer on Ubuntu, WSL or macOS. See [AGENTS.md](AGENTS.md) for scripting conventions. Run `bash scripts/check.sh` for offline checks.
+
+Docker examples assume Compose v2. In WSL without Docker integration, replace `docker compose` with `bash scripts/docker.sh compose` at the repository root or `bash ../scripts/docker.sh compose` inside a component. The helper supports Docker Desktop with a checkout on a Windows drive.
+
 ## Start Redis with Docker
 
 From the repository root, with Docker running and the Compose plugin installed, run
@@ -29,10 +35,11 @@ See each folder for setup. The JWT tool needs Go and a local secret to generate 
 | Folder | Purpose | Entry point inside the folder |
 | --- | --- | --- |
 | [redis-local](redis-local/README.md) | Standalone Redis with persistent data | `docker compose up -d --wait` |
-| [proxysql-lab](proxysql-lab/README.md) | ProxySQL and PostgreSQL lab | `docker compose up -d` |
+| [proxysql-lab](proxysql-lab/README.md) | ProxySQL and PostgreSQL lab | `bash start.sh` |
+| [proxy-uat](proxy-uat/README.md) | UAT proxy for the sibling rewards service | `bash start.sh` |
 | [liquibase-postgres](liquibase-postgres/README.md) | PostgreSQL for migration verification | `docker compose up -d postgres` |
 | [traefik-local](traefik-local/README.md) | Local reverse proxy and branch previews | `docker compose up -d` |
-| [dev.toolchain](dev.toolchain/READme.md) | Colima stack with LocalStack, DNS, Jenkins, Go, Playwright, Redis and PostgreSQL | `make upd` configures macOS DNS with sudo and starts the stack |
+| [dev.toolchain](dev.toolchain/READme.md) | Docker stack with LocalStack, DNS, Jenkins, Go, Playwright, Redis and PostgreSQL | `bash run.sh upd` (macOS with Colima uses sudo for DNS) |
 | [jwt-generator](jwt-generator/README.md) | Generate a development token | `bash run.sh -h` |
 | [talon-scripts](talon-scripts/README.md) | Preview campaigns and prepare seller fixtures | `bash run.sh --help` |
 

@@ -3,6 +3,8 @@ name: aux-service
 description: Run, diagnose, add or update local Docker Compose services and labs in auxiliary, including standalone Redis and the Colima toolchain.
 ---
 
+Follow [the Bash rules](../../../AGENTS.md) for WSL, Ubuntu and macOS. Run `bash scripts/check.sh` from the root. Use `bash scripts/docker.sh compose` if the native Docker CLI is unavailable in WSL.
+
 Read the component table in the root README and the selected project's README. Scope Compose to that directory. For a standalone Redis request use `redis-local`. The Redis in `dev.toolchain` uses a separate volume and competes for the same default host port.
 
 For example, from the repository root run

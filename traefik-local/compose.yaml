@@ -10,6 +10,8 @@ services:
       - --accesslog=true
     ports:
       - "127.0.0.1:8099:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./routes.yml:/etc/traefik/routes.yml:ro
     restart: unless-stopped

@@ -1,0 +1,41 @@
+name: auxiliary-proxy-uat
+services:
+  proxy:
+    image: proxysql/proxysql:3.1.14
+    ports:
+      - "127.0.0.1:16134:6133"
+    tmpfs:
+      - /var/lib/proxysql
+      - /run/proxy-uat
+    volumes:
+      - ./logs:/logs
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until test -s /run/proxy-uat/proxy.cnf; do sleep 0.2; done
+        exec proxysql -f -D /var/lib/proxysql -c /run/proxy-uat/proxy.cnf
+  check:
+    image: postgres:16-alpine
+    profiles: [test]
+    tmpfs:
+      - /var/lib/postgresql/data
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        IFS= read -r PGUSER
+        IFS= read -r PGDATABASE
+        IFS= read -r PGPASSWORD
+        PGPASSWORD=$$(printf %s "$$PGPASSWORD" | tr -d '\r')
+        export PGUSER PGDATABASE PGPASSWORD PGSSLMODE=require PGCONNECT_TIMEOUT=6
+        run() { psql -X -w -h "$${PGHOST:-proxy}" -p "$${PGPORT:-6133}" -At -v ON_ERROR_STOP=1 -c "$$1"; }
+        if result=$$(run 'EXPLAIN DELETE FROM proxy_policy_probe' 2>&1); then exit 1; fi
+        case "$$result" in
+          *PROXY_UAT_BLOCK*) echo 'PASS: authenticated, SQL filter active' ;;
+          *) echo "$$result"; exit 1 ;;
+        esac
+        result=$$(run 'SELECT current_user, current_database(), ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()')
+        if [ "$$result" != "$$PGUSER|$$PGDATABASE|t" ]; then
+          echo 'Unexpected backend identity, database or TLS status' >&2
+          exit 1
+        fi
+        echo "PASS: $$result"

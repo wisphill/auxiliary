@@ -107,6 +107,7 @@ def deploy(campaign, spec, existing):
     item = read() if matches else check(item)
     rules = path.replace('/v1/', '/v2/') + '/rulesets'
     rid = item.get('activeRulesetId')
+    revisions = []
     if not rid:
         record(item)
         revisions = list(pages(path + '/rulesets')) if matches else []
@@ -120,6 +121,8 @@ def deploy(campaign, spec, existing):
                 any(clean(actual.get(k)) != v for k,v in spec.items())):
             raise RuntimeError(f'Unexpected ruleset {rid}')
     if not item.get('activeRulesetId'):
+        if revisions:
+            verify()
         if matches and read().get('activeRulesetId'):
             raise RuntimeError('Campaign changed')
         call('PUT', path, dict(campaign, activeRulesetId=rid))

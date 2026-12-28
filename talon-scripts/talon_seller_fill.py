@@ -22,7 +22,12 @@ locks = defaultdict(threading.Lock)
 last = {}
 stop = threading.Event()
 log_lock = threading.Lock()
+write_lock = threading.Lock()
+progress = 0
 save = core.record
+
+
+conflicts = defaultdict(int)
 
 
 class Transient(Exception):
@@ -43,12 +48,40 @@ def limited(method, path, body=None):
     with locks[endpoint]:
         if stop.wait(max(0, last.get(endpoint, 0) + .51 - time.monotonic())):
             raise futures.CancelledError()
-        last[endpoint] = time.monotonic()
+        # Delay outside the shared write lock. Record actual start after acquiring it.
+        if method == 'GET':
+            return send(method, path, body, endpoint)
+        with write_lock:
+            return send(method, path, body, endpoint)
+
+
+def send(method, path, body, endpoint):
+    if stop.is_set():
+        raise futures.CancelledError()
+    last[endpoint] = time.monotonic()
     try:
         response = local.session.request(method, HOST+path, json=body, timeout=35, allow_redirects=False)
     except (requests.Timeout, requests.ConnectionError) as exc:
         raise Transient(type(exc).__name__) from None
     code = response.status_code
+    if code == 409:
+        name = (body or {}).get('name', '')
+        try:
+            detail = response.json()
+            message = str(detail.get('message',''))[:240]
+            message = re.sub(r'[A-Za-z0-9_-]{32,}', '[redacted]', message)
+        except (ValueError, AttributeError):
+            message = 'No JSON error message'
+        context = f'HTTP 409 {method} {path} {name} {message}'
+        print(time.strftime('%FT%T%z'), context, flush=True)
+        with log_lock:
+            conflicts[method,path,name] += 1
+            attempts = conflicts[method,path,name]
+        if attempts <= 3 and (method == 'POST' or
+                (method == 'PUT' and 'Campaign set was updated' in message)):
+            # Stop workers. run() re-reads all pages and unfinished revisions before any new POST.
+            raise Transient(context)
+        raise RuntimeError(context)
     if code == 429 or code in (500,502,503,504):
         err = Transient(f'HTTP {code} {method} {path}')
         retry = response.headers.get('Retry-After','')
@@ -87,6 +120,7 @@ def matches(c, rows, receipt):
 
 
 def run(config):
+    global progress
     stop.clear()
     current = inventory()
     saved = receipts()
@@ -122,6 +156,7 @@ def run(config):
                     name = active.pop(task)
                     task.result()
                     done += 1
+                    progress += 1
                     print(time.strftime('%FT%T%z'), 'verified', done, 'of',TOTAL, name)
         except BaseException:
             stop.set()
@@ -158,15 +193,21 @@ def main():
     fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
     core.call = limited
     core.record = record
-    for attempt in range(15):
+    failures = 0
+    print(time.strftime('%FT%T%z'), 'Resume with serialized writes, reconciling inventory')
+    while True:
+        before = progress
         try:
             run(config)
             return
         except Transient as exc:
-            delay = max(getattr(exc,'delay',0),min(300,10*2**attempt))+random.uniform(1,5)
+            failures = 1 if progress > before else failures + 1
+            if failures >= 15:
+                raise RuntimeError('15 retries without progress') from exc
+            delay = max(getattr(exc,'delay',0),min(300,10*2**(failures-1)))+random.uniform(1,5)
             print('Reconcile after',exc,'in',round(delay),'s')
             time.sleep(delay)
-    raise RuntimeError('Retry limit reached')
+
 
 
 if __name__=='__main__':

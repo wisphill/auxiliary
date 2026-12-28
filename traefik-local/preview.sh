@@ -8,20 +8,30 @@ repo="$root/repo.git"
 routes="$here/routes.yml"
 base=https://rewards-service.foolosophy.dev
 preview_path() { printf '/%s/api/rewards/query' "$1"; }
-mkdir -p "$root/run"
-exec 9>"$root/lock"
-flock 9
+source "$here/process.sh"
+case ${1:-} in
+  -h|--help) echo 'Usage: bash preview.sh up BRANCH | down BRANCH | url BRANCH | ls'; exit 0 ;;
+  up|down|ls)
+    mkdir -p "$root/run"
+    exec 9>>"$root/lock"
+    python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
+    ;;
+esac
 shopt -s nullglob
 die() { echo "$*" >&2; exit 1; }
 if [[ ${1:-} == ls ]]; then
   for f in "$root"/run/*.info; do
     read -r port unit commit branch < "$f"
     name=$(basename "$f" .info)
-    echo "$branch $commit :$port $(systemctl --user is-active "$unit") $base$(preview_path "$name")"
+    if preview_active "$unit"; then status=active; else status=inactive; fi
+    echo "$branch $commit :$port $status $base$(preview_path "$name")"
   done
   exit
 fi
-[[ $# == 2 ]] || die 'Usage: preview.sh up BRANCH | down BRANCH | url BRANCH | ls'
+if [[ $# != 2 ]]; then
+  echo 'Usage: preview.sh up BRANCH | down BRANCH | url BRANCH | ls' >&2
+  exit 2
+fi
 branch=$2
 name=$(printf '%s' "$branch" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-//; s/-$//')
 [[ -n $name && ${#name} -le 200 ]] || die 'Normalized name must contain 1 to 200 characters'
@@ -93,9 +103,8 @@ EOF
 }
 reload_proxy() {
   # Docker Desktop may not forward file change events from /mnt/c.
-  local cli=docker
-  if command -v docker.exe >/dev/null; then cli=docker.exe; fi
-  "$cli" restart -t 2 traefik-local-traefik-1 >/dev/null
+  source "$here/../scripts/docker.sh"
+  "$docker_cli" restart -t 2 traefik-local-traefik-1 >/dev/null
 }
 marker() {
   curl -sS --max-time 3 -D - -o /dev/null "http://localhost:8099${endpoint}" |
@@ -110,7 +119,7 @@ case $1 in
     [[ -f $info ]] || die "Unknown preview $name"
     read -r port unit sha ref < "$info"
     [[ $branch == "$ref" || $branch == "$name" ]] || die "Path belongs to $ref"
-    systemctl --user stop "$unit" || true
+    stop_preview "$unit"
     rm "$info"
     render
     sleep 2
@@ -121,12 +130,12 @@ case $1 in
   *) die 'Expected up, down or ls' ;;
 esac
 git check-ref-format "refs/heads/$branch"
-envfile=$(realpath "${REWARDS_ENV:-$src/.env}")
+envfile=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "${REWARDS_ENV:-$src/.env}")
 [[ -r $envfile ]] || die 'Missing .env'
 if ! command -v go >/dev/null; then
   bins=("$HOME"/go/pkg/mod/golang.org/toolchain@*/bin/go)
-  (("${#bins[@]}")) || die 'Install Go in WSL'
-  export PATH="$(dirname "${bins[-1]}"):$PATH"
+  (("${#bins[@]}")) || die 'Install Go'
+  export PATH="$(dirname "${bins[${#bins[@]}-1]}"):$PATH"
 fi
 [[ -d $repo ]] || git init --bare -q "$repo"
 git --git-dir="$repo" fetch --no-tags "$(git -C "$src" remote get-url origin)" "refs/heads/$branch"
@@ -137,7 +146,7 @@ if [[ -f $info ]]; then
   [[ $ref == "$branch" ]] || die "Normalized path already used by $ref"
 fi
 port=7101
-while grep -qs "^$port " "$root"/run/*.info </dev/null || [[ -n $(ss -H -ltn "sport = :$port") ]]; do
+while grep -qs "^$port " "$root"/run/*.info </dev/null || port_busy "$port"; do
   ((++port < 7200)) || die 'No free ports'
 done
 unit="rewards-preview-$name-$port"
@@ -147,7 +156,7 @@ git --git-dir="$repo" worktree add --detach "$tree" FETCH_HEAD
 cleanup() {
   git --git-dir="$repo" worktree remove --force "$tree" 2>/dev/null || true
   if [[ ${published:-} != yes ]]; then
-    systemctl --user stop "$unit" 2>/dev/null || true
+    stop_preview "$unit" || true
     discard "$unit"
     if [[ ${changed:-} == yes ]]; then
       if [[ $old ]]; then cp "$root/previous" "$info"; else rm -f "$info"; fi
@@ -169,7 +178,7 @@ trap cleanup EXIT
   mkdir .preview-lib
   cp -R "$lib/." .preview-lib/
   chmod -R u+w .preview-lib
-  sed -i "s|playground.Handler(\"GraphQL playground\", \"/query\")|playground.Handler(\"GraphQL playground\", \"$endpoint\")|" .preview-lib/zgraphql/server.go
+  sed -i.bak "s|playground.Handler(\"GraphQL playground\", \"/query\")|playground.Handler(\"GraphQL playground\", \"$endpoint\")|" .preview-lib/zgraphql/server.go
   grep -Fq "$endpoint" .preview-lib/zgraphql/server.go || die 'Unexpected Playground handler'
   cp go.mod preview.mod
   cp go.sum preview.sum
@@ -178,13 +187,13 @@ trap cleanup EXIT
 )
 mkdir -p "$root/$unit"
 ln -sfn "$envfile" "$root/$unit/.env"
-systemd-run --user --collect --unit="$unit" --working-directory="$root/$unit" -E GO_ENV=local -E PORT="$port" "$bin"
+start_preview
 for i in {1..30}; do
-  systemctl --user is-active -q "$unit" || break
+  preview_active "$unit" || break
   probe "http://localhost:$port/query" && break
   sleep 1
 done
-probe "http://localhost:$port/query" || die "Check journalctl --user -u $unit"
+probe "http://localhost:$port/query" || die "Check $bin.log or journalctl --user -u $unit"
 if [[ $old ]]; then cp "$info" "$root/previous"; fi
 changed=yes
 echo "$port $unit $commit $branch" > "$info"
@@ -201,7 +210,7 @@ curl -fsS --max-time 5 -H 'Accept: text/html' "http://localhost:8099${endpoint}"
   grep -Fq "location.host + \"$endpoint\"" || die 'Playground route failed'
 published=yes
 if [[ $old ]]; then
-  systemctl --user stop "$old" || true
+  stop_preview "$old"
   discard "$old"
 fi
 echo "$commit $base$endpoint"

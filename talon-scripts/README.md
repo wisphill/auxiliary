@@ -11,22 +11,22 @@ bash talon-scripts/run.sh campaigns template emma --count 1
 bash talon-scripts/run.sh bootstrap sellers --export-sellers talon-scripts/preview.csv
 ```
 
-Both examples work offline. Output paths are relative to the calling directory. Use a new filename for each export. The launcher forwards flags to the matching Python script. The WSL recovery script `talon_seller_resume.py` can apply changes automatically and remains a separate manual operation.
+Both examples work offline. Output paths are relative to the calling directory. Use a new filename for each export. The launcher forwards flags to the matching Python script. Recovery commands perform remote writes. From the repository root, `bash talon-scripts/run.sh seller-resume --apply` resumes failed batches. `bash talon-scripts/run.sh seller-run --apply` runs the fill job with an exclusive lock and up to five attempts after interruptions. It logs to `~/.config/talon-loadtest/philtest-fill.log`. Use `bash talon-scripts/run.sh seller-fill` for offline validation.
 
-## Campaign copies (WSL)
+## Campaign copies
 
 Start in the `auxiliary` repository root. The scripts and YAML templates live in `talon-scripts/`. The seller plans and candidate CSV are in `talon-scripts/test-data/`. Install PyYAML for templates and requests for the seller fill script.
 
-This utility targets the Test sandbox, application 34. It uses Python 3 standard library and the Talon.One Management API. The API key created for this workflow is stored in `~/.config/talon-loadtest/management-key` inside Ubuntu WSL; keep this file private. The key expires on 2027-01-24 and is scoped to application 34.
+This utility targets the Test sandbox, application 34. It uses Python 3 standard library and the Talon.One Management API. The API key created for this workflow is stored in `~/.config/talon-loadtest/management-key`; keep this file private. The key expires on 2027-01-24 and is scoped to application 34.
 
-```sh
+```bash
 cd talon-scripts
 export TALON_MANAGEMENT_API_KEY="$(cat ~/.config/talon-loadtest/management-key)"
-python3 talon_campaigns.py list
+bash run.sh campaigns list
 # Create one disabled copy, then delete it and verify deletion:
-python3 talon_campaigns.py copy 53 --cleanup
+bash run.sh campaigns copy 53 --cleanup
 # Create multiple disabled copies and keep them:
-python3 talon_campaigns.py copy 53 --count 10
+bash run.sh campaigns copy 53 --count 10
 ```
 
 Choose a source ID from `list`. Copying preserves rules and achievements, but Talon.One does not copy coupons, referral codes, or stores. Copies start disabled, so they will not be evaluated until separately activated. Campaigns containing value maps cannot be copied. See https://docs.talon.one/docs/product/campaigns/copy-campaigns.
@@ -35,14 +35,14 @@ Choose a source ID from `list`. Copying preserves rules and achievements, but Ta
 
 ## YAML campaign templates
 
-Run in Ubuntu WSL with Python 3 and PyYAML (python3-yaml). The script reads talon_campaigns.yaml next to the script. Each entry under campaigns selects one enabled Talon.One template in Test (34). The rules live in Talon.One. The YAML controls template ID, name prefix, count and time placeholders.
+Run in Bash with Python 3 and PyYAML (python3-yaml). The script reads talon_campaigns.yaml next to the script. Each entry under campaigns selects one enabled Talon.One template in Test (34). The rules live in Talon.One. The YAML controls template ID, name prefix, count and time placeholders.
 
-```sh
-python3 talon_campaigns.py template emma --count 10
-python3 talon_campaigns.py template emma --apply --cleanup
-python3 talon_campaigns.py template welcome --apply --cleanup
+```bash
+bash run.sh campaigns template emma --count 10
+bash run.sh campaigns template emma --apply --cleanup
+bash run.sh campaigns template welcome --apply --cleanup
 # Keep 10 disabled campaigns
-python3 talon_campaigns.py template emma --count 10 --apply
+bash run.sh campaigns template emma --count 10 --apply
 ```
 
 Without --apply the script prints payloads only. The CLI count overrides YAML (1 to 100). With --cleanup each new campaign is removed immediately and checked for HTTP 404. Keep the printed IDs if retaining campaigns. No command activates them.
@@ -52,13 +52,13 @@ Without --apply the script prints payloads only. The CLI count overrides YAML (1
 
 Creation reads TALON_TEMPLATE_API_KEY or ~/.config/talon-loadtest/template-key. Listing, copying and cleanup use TALON_MANAGEMENT_API_KEY or ~/.config/talon-loadtest/management-key. Both local keys expire on 2027-01-24.
 
-## Resumable bootstrap (Ubuntu WSL)
+## Resumable bootstrap
 
 Run from `auxiliary/talon-scripts`. Each listed step is independent. A failed step is reported with a nonzero final exit status, while the remaining selected steps continue. Use --skip sellers to intentionally omit a blocked step.
 
-    python3 talon_bootstrap.py sellers
-    python3 talon_bootstrap.py sellers --apply
-    python3 talon_bootstrap.py sellers emma welcome --skip sellers --batch trial01
+    bash run.sh bootstrap sellers
+    bash run.sh bootstrap sellers --apply
+    bash run.sh bootstrap sellers emma welcome --skip sellers --batch trial01
 
 The sellers step targets Seller-PhilTest1 through Seller-PhilTest100. It needs TALON_ATTRIBUTES_API_KEY or ~/.config/talon-loadtest/attributes-key for GET /v1/attributes, GET /v1/attributes/{attributeId} and POST /v1/attributes/{attributeId}/allowed_list/import. Preview reads the current list. Only application 34 is assumed. For shared attributes, specify --apps with the complete authorized set only after checking scope. Never upload `test-data/Seller-PhilTest.candidates.csv` directly because imports replace existing values. An unreadable external list blocks updates and prevents blind retries.
 
@@ -66,8 +66,8 @@ Campaign template and copy commands now use stable names per batch, source/confi
 
 ## Shared seller run and real session check
 
-    python3 talon_bootstrap.py sellers --apps 1 34 42 --apply
-    python3 talon_session.py
+    bash run.sh bootstrap sellers --apps 1 34 42 --apply
+    bash run.sh session
 
 Attribute 56 is shared. Import 193 submitted the three original suggestions plus Seller-PhilTest1 through Seller-PhilTest100. When the external list is enabled, GET returns only the original suggestions. A local receipt in ~/.config/talon-loadtest/allowed-list-56.json avoids replaying that import. It does not detect subsequent remote edits. Never replace an unreadable list from this receipt.
 

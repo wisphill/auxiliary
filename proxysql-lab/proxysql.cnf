@@ -1,7 +1,23 @@
 datadir="/var/lib/proxysql"
 admin_variables={admin_credentials="admin:admin"; mysql_ifaces="127.0.0.1:6032"}
 mysql_variables={interfaces="127.0.0.1:6033"; threads=2; monitor_enabled=false}
-pgsql_variables={authentication_method=3; eventslog_flush_size=0; auditlog_flush_size=0; eventslog_filename="/logs/query"; eventslog_format=2; eventslog_default_log=1; auditlog_filename="/logs/session"; interfaces="0.0.0.0:6133"; threads=2; monitor_enabled=false}
+pgsql_variables={
+  # Worker threads check idle pooled connections independently of the monitor.
+  ping_interval_server_msec=10000
+  ping_timeout_server=200
+  use_tcp_keepalive=true
+  tcp_keepalive_time=120
+  authentication_method=3;
+  eventslog_flush_size=0;
+  auditlog_flush_size=0;
+  eventslog_filename="/logs/query";
+  eventslog_format=2;
+  eventslog_default_log=1;
+  auditlog_filename="/logs/session";
+  interfaces="0.0.0.0:6133";
+  threads=2;
+  monitor_enabled=false
+}
 pgsql_servers=({address="db";port=5432;hostgroup=10})
 pgsql_users=({username="lab_writer";password="lab_backend_only";default_hostgroup=10;active=1})
 

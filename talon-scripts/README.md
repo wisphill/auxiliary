@@ -72,3 +72,47 @@ Campaign template and copy commands now use stable names per batch, source/confi
 Attribute 56 is shared. Import 193 submitted the three original suggestions plus Seller-PhilTest1 through Seller-PhilTest100. When the external list is enabled, GET returns only the original suggestions. A local receipt in ~/.config/talon-loadtest/allowed-list-56.json avoids replaying that import. It does not detect subsequent remote edits. Never replace an unreadable list from this receipt.
 
 The session checker reads the open session 8 in Sample Campaigns (1) via the Integration API. Its historical integration ID contains 34 but the key selects app 1. The checker uses TALON_INTEGRATION_KEY or the matching Asia deployment in `rewards-service/.env` alongside the `auxiliary` repository. It verifies 100 cart items with attributes.sellerId and skips matching data. --apply can restore the test cart via a real PUT. This checks persistence only. A value outside the picklist was also accepted by the session endpoint.
+
+## Campaign rate limits
+
+The fill and enable scripts share a per-endpoint limiter across workers in one
+process. Normal throughput is capped just below 2 requests per second. HTTP 429
+halves the affected rate down to 0.125 requests per second. The next attempt
+waits for the longest of Retry-After (seconds or HTTP date), exponential backoff
+and the new interval, plus jitter. Each successful request restores 0.1 requests
+per second up to the cap. Other endpoints retain their own pace.
+
+GET retries up to five times. Writes use the existing reconciliation flow
+before retrying. Fill rechecks the inventory and revisions. Enable reads the
+campaign again before another PUT. Monitor HTTP 429 and Recovery lines in the
+batch log. Run offline tests from this folder with:
+
+    python3 -B -m unittest -v test_talon_pacing
+
+## Test 34 session load tests (Ubuntu WSL)
+
+Use Python 3, Grafana k6 (tested with 2.4.0) and the local campaign activation
+journal at ~/.config/talon-loadtest/philtest-enabled-34.jsonl. The runner
+looks for ~/.local/bin/k6-2.4.0 first, then k6 on PATH. Supply an app 34
+Integration API key via TALON_INTEGRATION_KEY_34 or a private file at
+~/.config/talon-loadtest/integration-key-34. Do not commit keys.
+
+    python3 load_sessions.py --mock --mode both --rps 5 --seconds 5 --sellers 10
+    python3 load_sessions.py --mode dry --rps 1 --seconds 30 --sellers 5
+    python3 load_sessions.py --mode both --rps 1 --seconds 30 --sellers 5
+
+The mock uses only loopback. Real runs target the eZRx deployment. Each phase
+first makes one dry preflight request and checks the application ID, session
+ID, state and a matching discount. The preflight is excluded from statistics.
+Dry requests evaluate an open cart without persistence. Closed requests
+persist a new anonymous closed session on every iteration, up to RPS times
+seconds per phase. No automatic retry of closed sessions. The run aborts on
+401, 403 or 429. Check the deployment's load-test plan before increasing RPS.
+
+Each ID starts with phil-test-session- and a random suffix. Each cart samples
+distinct sellers from the 1,250 enabled seller groups, one SKU per seller,
+quantity one and price 500 to 1,000. This exercises qualifying baskets.
+Talon.One selects the campaigns. The script counts unique matching discount
+campaign IDs, not one campaign per effect. Reports are under reports/ in
+Markdown and JSON. Compare dry and closed independently, since closed also
+writes data. Do not use mock timings to estimate Talon.One performance.

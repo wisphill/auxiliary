@@ -2,10 +2,24 @@ datadir="/var/lib/proxysql"
 admin_variables={admin_credentials="admin:admin"; mysql_ifaces="127.0.0.1:6032"}
 mysql_variables={interfaces="127.0.0.1:6033"; threads=2; monitor_enabled=false}
 pgsql_variables={
-  authentication_method=3; have_ssl=true; interfaces="0.0.0.0:6133"
-  threads=2; monitor_enabled=false; connect_timeout_server=4000; connect_timeout_server_max=9000
-  eventslog_filename="/logs/query"; eventslog_format=2; eventslog_default_log=1; eventslog_flush_size=0
-  auditlog_filename="/logs/session"; auditlog_flush_size=0
+  # Worker threads check idle pooled connections independently of the monitor.
+  ping_interval_server_msec=10000
+  ping_timeout_server=200
+  use_tcp_keepalive=true
+  tcp_keepalive_time=120
+  authentication_method=3;
+  have_ssl=true;
+  interfaces="0.0.0.0:6133"
+  threads=2;
+  monitor_enabled=false;
+  connect_timeout_server=4000;
+  connect_timeout_server_max=9000
+  eventslog_filename="/logs/query";
+  eventslog_format=2;
+  eventslog_default_log=1;
+  eventslog_flush_size=0
+  auditlog_filename="/logs/session";
+  auditlog_flush_size=0
 }
 pgsql_query_rules=(
   {rule_id=10;active=1;match_pattern="(^|[^a-z_])(DELETE|TRUNCATE|DROP|UPDATE|ALTER|INSERT|MERGE|CREATE|COPY|CALL|DO|GRANT|REVOKE)([^a-z_]|$)";error_msg="PROXY_UAT_BLOCK: restricted SQL";apply=1;log=1}

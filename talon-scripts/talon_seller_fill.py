@@ -9,6 +9,7 @@ import re
 import threading
 import time
 from collections import defaultdict
+from email.utils import parsedate_to_datetime
 
 import requests
 import yaml
@@ -19,7 +20,48 @@ N = 1919
 TOTAL = N * 7
 local = threading.local()
 locks = defaultdict(threading.Lock)
-last = {}
+MAX_RATE = 1 / .51  # leave a small margin under two starts per second
+MIN_RATE = .125
+GET_RETRIES = 5
+
+
+def retry_after(header):
+    value = (header or '').strip()
+    if re.fullmatch(r'[0-9]+(?:[.][0-9]+)?', value):
+        return float(value)
+    try:
+        return max(0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (ValueError, TypeError, OverflowError, OSError):
+        return 0
+
+
+class Pace:
+    """Access under the per-endpoint lock, shared by all workers."""
+    def __init__(self):
+        self.rate = MAX_RATE
+        self.last = float('-inf')
+        self.resume_at = 0
+        self.strikes = 0
+
+    def wait(self):
+        due = max(self.resume_at, self.last + 1 / self.rate)
+        if stop.wait(max(0, due - time.monotonic())):
+            raise futures.CancelledError()
+
+    def throttle(self, header):
+        self.rate = max(MIN_RATE, self.rate / 2)
+        self.strikes = min(7, self.strikes + 1)
+        delay = max(retry_after(header), 2 ** (self.strikes - 1), 1 / self.rate)
+        delay += random.uniform(.1, .5)
+        self.resume_at = time.monotonic() + delay
+        return delay
+
+    def success(self):
+        self.strikes = 0
+        self.rate = min(MAX_RATE, self.rate + .1)
+
+
+paces = defaultdict(Pace)
 stop = threading.Event()
 log_lock = threading.Lock()
 write_lock = threading.Lock()
@@ -31,6 +73,10 @@ conflicts = defaultdict(int)
 
 
 class Transient(Exception):
+    pass
+
+
+class Throttled(Transient):
     pass
 
 
@@ -46,19 +92,33 @@ def limited(method, path, body=None):
         local.session.headers.update({'Authorization': 'ManagementKey-v1 ' + key, 'Accept':'application/json'})
     endpoint = (method, re.sub(r'/[0-9]+', '/:id', path.split('?')[0]))
     with locks[endpoint]:
-        if stop.wait(max(0, last.get(endpoint, 0) + .51 - time.monotonic())):
-            raise futures.CancelledError()
-        # Delay outside the shared write lock. Record actual start after acquiring it.
-        if method == 'GET':
-            return send(method, path, body, endpoint)
-        with write_lock:
-            return send(method, path, body, endpoint)
+        pace = paces[endpoint]
+        for attempt in range(GET_RETRIES + 1):
+            pace.wait()
+            try:
+                if method == 'GET':
+                    result = send(method, path, body, pace)
+                else:
+                    with write_lock:
+                        result = send(method, path, body, pace)
+            except Throttled as exc:
+                # Writes must go through the caller's read-before-retry logic.
+                if method != 'GET':
+                    raise
+                if attempt == GET_RETRIES:
+                    raise RuntimeError(f'GET retry limit reached: {path}') from exc
+                continue
+            previous = pace.rate
+            pace.success()
+            if previous < MAX_RATE:
+                print('Recovery', *endpoint, f'{pace.rate:.2f} req/s', flush=True)
+            return result
 
 
-def send(method, path, body, endpoint):
+def send(method, path, body, pace):
     if stop.is_set():
         raise futures.CancelledError()
-    last[endpoint] = time.monotonic()
+    pace.last = time.monotonic()
     try:
         response = local.session.request(method, HOST+path, json=body, timeout=35, allow_redirects=False)
     except (requests.Timeout, requests.ConnectionError) as exc:
@@ -82,10 +142,14 @@ def send(method, path, body, endpoint):
             # Stop workers. run() re-reads all pages and unfinished revisions before any new POST.
             raise Transient(context)
         raise RuntimeError(context)
-    if code == 429 or code in (500,502,503,504):
+    if code == 429:
+        err = Throttled(f'HTTP 429 {method} {path}')
+        err.delay = pace.throttle(response.headers.get('Retry-After'))
+        print(err, f'wait {err.delay:.2f}s, reduced to {pace.rate:.2f} req/s', flush=True)
+        raise err
+    if code in (500,502,503,504):
         err = Transient(f'HTTP {code} {method} {path}')
-        retry = response.headers.get('Retry-After','')
-        err.delay = int(retry) if retry.isdigit() else 0
+        err.delay = retry_after(response.headers.get('Retry-After'))
         raise err
     if not 200 <= code < 300:
         raise RuntimeError(f'HTTP {code} {method} {path}')

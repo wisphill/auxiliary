@@ -50,3 +50,9 @@ docker compose down
 ```
 
 Database nằm trên tmpfs, mất dữ liệu khi dừng container DB. Lần chạy mới khởi tạo 200 dòng từ init.sql. File log vẫn ở đây. Khi sửa proxysql.cnf chạy bash start.sh --no-deps --force-recreate proxy để nạp lại.
+
+## Giữ kết nối
+
+ProxySQL tự ping các kết nối backend nhàn rỗi trong pool mỗi 10 giây, với thời gian chờ 200 ms. TCP keepalive bật với thời gian chờ ban đầu 120 giây. Không cần cron hoặc container ping riêng. Khi pool trống, cơ chế này không tạo phiên mới. VPN bị ngắt hoặc máy ngủ vẫn có thể làm mất phiên. Kết nối lại và kiểm tra trạng thái giao dịch trước khi thử lại.
+
+Nếu gặp SQLSTATE 3D000, kiểm tra tên database trong DBeaver. Chỉ điền mật khẩu vào ô Password vì tên database có thể được ghi trong log.

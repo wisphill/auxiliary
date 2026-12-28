@@ -36,3 +36,20 @@ EXPLAIN DELETE FROM proxy_policy_probe;
 ```
 
 Kỳ vọng PROXY_UAT_BLOCK. Không dùng ANALYZE. EXPLAIN chỉ lập kế hoạch.
+
+## Giữ kết nối
+
+ProxySQL tự ping các kết nối backend nhàn rỗi trong pool mỗi 10 giây, với thời gian chờ 200 ms. TCP keepalive bật với thời gian chờ ban đầu 120 giây. Không cần cron hoặc container ping riêng. Khi pool trống, cơ chế này không tạo phiên mới. VPN bị ngắt hoặc máy ngủ vẫn có thể làm mất phiên. Kết nối lại và kiểm tra trạng thái giao dịch trước khi thử lại.
+
+Nếu gặp SQLSTATE 3D000, kiểm tra tên database trong DBeaver. Chỉ điền mật khẩu vào ô Password vì tên database có thể được ghi trong log.
+
+## Thêm tài khoản Singapore
+
+ProxySQL xác thực từng username. Quyền CONNECT của user MY tới database SG không đăng ký user SG ở proxy.
+
+1. Nếu chưa có file, chạy `cp -n sg.env.example sg.env`. Chỉ sửa `sg.env` trên máy A. File này được Git bỏ qua.
+2. Điền `POSTGRES_PWD` với mật khẩu SG. Dùng `POSTGRES_USER=ezrxplussg_db_uat` và `POSTGRES_DBNAME=ezrxplussg-pgsqldb-uat`. Không đặt dấu # trước các dòng này. Giữ file riêng tư và không đưa mật khẩu vào file mẫu.
+3. Chạy `bash start.sh --tailscale` để nạp lại cả hai tài khoản. Lệnh này ngắt phiên đang mở. Dùng `bash start.sh` nếu chỉ cần localhost.
+4. Chạy `bash start.sh --tailscale --check-only` để kiểm tra lại. Chế độ này không nạp thay đổi. Kết quả phải có hai dòng PASS cho hai user và database tương ứng.
+
+Nếu không có sg.env hoặc mật khẩu trống, lần khởi động tiếp theo chỉ nạp user chính. Cả hai tài khoản cùng dùng host, port, SSL và quy tắc SQL của proxy. POSTGRES_DBNAME là database dùng để kiểm tra kết nối. PostgreSQL quyết định quyền truy cập của từng user.

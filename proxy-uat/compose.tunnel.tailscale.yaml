@@ -1,0 +1,4 @@
+services:
+  tunnel:
+    ports:
+      - "${TAILSCALE_IP:?Use tunnel.sh --tailscale}:16135:6133"

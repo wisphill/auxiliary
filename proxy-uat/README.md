@@ -53,3 +53,22 @@ ProxySQL xác thực từng username. Quyền CONNECT của user MY tới databa
 4. Chạy `bash start.sh --tailscale --check-only` để kiểm tra lại. Chế độ này không nạp thay đổi. Kết quả phải có hai dòng PASS cho hai user và database tương ứng.
 
 Nếu không có sg.env hoặc mật khẩu trống, lần khởi động tiếp theo chỉ nạp user chính. Cả hai tài khoản cùng dùng host, port, SSL và quy tắc SQL của proxy. POSTGRES_DBNAME là database dùng để kiểm tra kết nối. PostgreSQL quyết định quyền truy cập của từng user.
+
+## Client-supplied credentials: TCP tunnel
+
+Use this separate tunnel when each client must authenticate directly with PostgreSQL. It accepts any PostgreSQL user the backend permits; no user or password is configured in the tunnel. It uses port **16135**, leaving the existing ProxySQL service on 16134 unchanged.
+
+**The tunnel does not inspect SQL or enforce the ProxySQL read-only filter.** Use PostgreSQL roles with appropriate read-only permissions when write access must be prevented. Each user's database permissions are enforced by PostgreSQL.
+
+```bash
+# Reads only POSTGRES_HOST and POSTGRES_PORT from ../../rewards-service/.env
+bash tunnel.sh
+# Or specify the backend address without that file:
+UAT_BACKEND_HOST=your-db-host UAT_BACKEND_PORT=5432 bash tunnel.sh
+# To expose it on this machine's Tailscale IP as well:
+bash tunnel.sh --tailscale
+```
+
+In DBeaver use PostgreSQL, the host running the tunnel (127.0.0.1 locally or its Tailscale IP), port 16135, and the user's own database, username and password. Set SSL mode to at least `require`: TLS is negotiated directly between DBeaver and PostgreSQL through the tunnel. `require` encrypts traffic but does not verify the server identity; use `verify-full` with a trusted CA and a hostname matching the server certificate when available. Configure DBeaver's connection hostname or TLS settings accordingly.
+
+To stop the tunnel, run `docker compose -f compose.tunnel.yaml down`. Starting or stopping it does not change the ProxySQL service. The tunnel does not test backend credentials; use DBeaver's Test Connection. Only enable Tailscale exposure when the intended clients are allowed by your network access controls.

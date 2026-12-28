@@ -1,0 +1,8 @@
+name: auxiliary-uat-tunnel
+services:
+  tunnel:
+    image: alpine/socat:1.8.0.3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16135:6133"
+    command: ["TCP-LISTEN:6133,fork,reuseaddr", "TCP:${UAT_BACKEND_HOST:?Set UAT_BACKEND_HOST}:${UAT_BACKEND_PORT:?Set UAT_BACKEND_PORT}"]

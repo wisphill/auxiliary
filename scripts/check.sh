@@ -10,7 +10,7 @@ while IFS= read -r -d '' path; do
     *.ps1|*.bat|*.cmd) echo "Use Bash: $path" >&2; exit 1 ;;
   esac
 done < <(git ls-files --cached --others --exclude-standard -z)
-for tool in proxysql-lab/{start,test}.sh proxy-uat/start.sh talon-scripts/{run,seller-run}.sh \
+for tool in proxysql-lab/{start,test}.sh proxy-uat/start.sh proxy-hana/start.sh talon-scripts/{run,seller-run}.sh \
   liquibase-postgres/lb-58135.sh traefik-local/preview.sh dev.toolchain/run.sh; do
   bash "$tool" --help >/dev/null 2>&1
   status=0

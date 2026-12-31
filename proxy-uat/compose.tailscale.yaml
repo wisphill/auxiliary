@@ -1,8 +1,8 @@
 services:
   proxy:
     ports:
-      - "${TAILSCALE_IP:?Use start.sh --tailscale}:16134:6133"
+      - "${TAILSCALE_IP:?Use start.sh --tailscale}:${UAT_PROXY_PORT:-16134}:6133"
   check:
     environment:
       PGHOST: "${TAILSCALE_IP:?Use start.sh --tailscale}"
-      PGPORT: "16134"
+      PGPORT: "${UAT_PROXY_PORT:-16134}"

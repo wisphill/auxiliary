@@ -26,6 +26,7 @@ Give each new Compose project a unique, stable `name` in its own `compose.yaml`.
 
 - [Redis](redis-local/compose.yaml) runs independently. The host connects to `127.0.0.1:6379`, and Redis persists data in a project-scoped volume.
 - [ProxySQL](proxysql-lab/compose.yaml) publishes the proxy and keeps PostgreSQL on an internal network. Its client runs on demand.
+- [SAP HANA](proxy-hana/README.md) forwards TCP to the HANA SQL endpoint. Client authentication stays with HANA. Tailscale access is opt-in.
 - [Proxy UAT](proxy-uat/README.md) reads sibling service settings and loads its configuration into container memory.
 - [Liquibase](liquibase-postgres/compose.yaml) runs migrations as a one-off job against the lab database. The changelogs come from the sibling `liquibase` checkout.
 - [Traefik](traefik-local/compose.yaml) reads routes from its folder. Its branch preview helper also uses a host checkout of `rewards-service` and user-level systemd services or a detached process with a PID file.

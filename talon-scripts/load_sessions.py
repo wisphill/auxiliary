@@ -11,6 +11,7 @@ import shutil
 import statistics
 import subprocess
 import tempfile
+import threading
 import time
 
 HERE = Path(__file__).resolve().parent
@@ -84,6 +85,40 @@ def report(out, data):
     (out/'report.md').write_text('\n'.join(lines)+'\n')
 
 
+
+def watch_status(path, done, offset, interval=2):
+    """Stream completed measured responses from k6's JSON output."""
+    counts = collections.Counter()
+    dropped = 0
+    pending = ''
+    while not done.wait(interval):
+        if not path.exists():
+            continue
+        with path.open() as stream:
+            # Keep an offset on the function's stream instead of rescanning the file.
+            stream.seek(offset[0])
+            chunk = stream.read()
+            offset[0] = stream.tell()
+        pending += chunk
+        lines = pending.split('\n')
+        pending = lines.pop()
+        for line in lines:
+            if not line:
+                continue
+            record = json.loads(line)
+            if record.get('type') != 'Point':
+                continue
+            if record.get('metric') == 'session_ms':
+                counts[record['data']['tags']['http']] += 1
+            elif record.get('metric') == 'dropped_iterations':
+                dropped += record['data']['value']
+        statuses = '  '.join(f'HTTP {code}: {counts.get(code, 0)}' for code in ('200','502','503'))
+        other = {code: value for code, value in counts.items() if code not in ('200','502','503')}
+        print(f"\n[HTTP live] {statuses}  Other: {other or 0}  "
+              f"Completed: {sum(counts.values())}  Dropped: {int(dropped)}", flush=True)
+
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=['dry','closed','both'],default='dry')
@@ -124,9 +159,19 @@ def main():
         env.update(POOL_FILE=str(path),RPS=str(a.rps),SELLERS=str(a.sellers),SECONDS_COUNT=str(a.seconds))
         for mode in (['dry','closed'] if a.mode=='both' else [a.mode]):
             raw=Path(d)/(mode+'.json')
+            print(f'[{mode}] Starting preflight, then {a.rps} RPS for {a.seconds}s '
+                  f'with {a.sellers} sellers per session', flush=True)
             begin=time.monotonic()
-            result=subprocess.run([binary,'run','--quiet','--no-usage-report','--summary-mode','disabled',
-                                   '--out','json='+str(raw),HERE/'sessions.k6.js'],env=dict(env,MODE=mode))
+            done = threading.Event()
+            offset = [0]
+            monitor = threading.Thread(target=watch_status, args=(raw, done, offset), daemon=True)
+            monitor.start()
+            try:
+                result=subprocess.run([binary,'run','--no-usage-report','--summary-mode','compact',
+                                       '--out','json='+str(raw),HERE/'sessions.k6.js'],env=dict(env,MODE=mode))
+            finally:
+                done.set()
+                monitor.join()
             m=metrics(raw,a)
             m['wall_seconds']=round(time.monotonic()-begin,2)
             m['result']='aborted' if result.returncode else ('ok' if m['requests']==m['valid']==a.rps*a.seconds and not m['dropped'] else 'partial')

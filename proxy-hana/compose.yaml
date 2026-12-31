@@ -1,0 +1,23 @@
+name: auxiliary-proxy-hana
+services:
+  tunnel:
+    image: alpine/socat:1.8.0.3
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:16137:6133"
+    environment:
+      HANA_HOST: "${HANA_HOST:-10.93.21.31}"
+      HANA_PORT: "${HANA_PORT:-36041}"
+    command:
+      - "TCP4-LISTEN:6133,fork,reuseaddr,keepalive"
+      - "TCP4:${HANA_HOST:-10.93.21.31}:${HANA_PORT:-36041},connect-timeout=8,keepalive"
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qE '^[[:space:]]*[0-9]+: [0-9A-F]+:17F5 [^ ]+ 0A ' /proc/net/tcp"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

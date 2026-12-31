@@ -3,12 +3,12 @@ services:
   proxy:
     image: proxysql/proxysql:3.1.14
     ports:
-      - "127.0.0.1:16134:6133"
+      - "127.0.0.1:${UAT_PROXY_PORT:-16134}:6133"
     tmpfs:
       - /var/lib/proxysql
       - /run/proxy-uat
     volumes:
-      - ./logs:/logs
+      - ${UAT_LOG_DIR:-./logs}:/logs
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |

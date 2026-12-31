@@ -36,6 +36,7 @@ See each folder for setup. The JWT tool needs Go and a local secret to generate 
 | --- | --- | --- |
 | [redis-local](redis-local/README.md) | Standalone Redis with persistent data | `docker compose up -d --wait` |
 | [proxysql-lab](proxysql-lab/README.md) | ProxySQL and PostgreSQL lab | `bash start.sh` |
+| [proxy-hana](proxy-hana/README.md) | SAP HANA TCP tunnel on port 16137 | `bash start.sh` |
 | [proxy-uat](proxy-uat/README.md) | UAT proxy for the sibling rewards service | `bash start.sh` |
 | [liquibase-postgres](liquibase-postgres/README.md) | PostgreSQL for migration verification | `docker compose up -d postgres` |
 | [traefik-local](traefik-local/README.md) | Local reverse proxy and branch previews | `docker compose up -d` |

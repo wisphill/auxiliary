@@ -43,16 +43,24 @@ ProxySQL tự ping các kết nối backend nhàn rỗi trong pool mỗi 10 giâ
 
 Nếu gặp SQLSTATE 3D000, kiểm tra tên database trong DBeaver. Chỉ điền mật khẩu vào ô Password vì tên database có thể được ghi trong log.
 
-## Thêm tài khoản Singapore
+## ProxySQL Singapore trên cổng 16136
 
-ProxySQL xác thực từng username. Quyền CONNECT của user MY tới database SG không đăng ký user SG ở proxy.
+SG dùng project Compose riêng `auxiliary-proxy-uat-sg`. MY trên 16134 chỉ nạp cấu hình chính và tunnel 16135 chạy độc lập. Cả hai ProxySQL dùng chung bộ lọc SQL, có thư mục log riêng. Việc tách tài khoản không giới hạn quyền CONNECT tới từng database.
 
-1. Nếu chưa có file, chạy `cp -n sg.env.example sg.env`. Chỉ sửa `sg.env` trên máy A. File này được Git bỏ qua.
-2. Điền `POSTGRES_PWD` với mật khẩu SG. Dùng `POSTGRES_USER=ezrxplussg_db_uat` và `POSTGRES_DBNAME=ezrxplussg-pgsqldb-uat`. Không đặt dấu # trước các dòng này. Giữ file riêng tư và không đưa mật khẩu vào file mẫu.
-3. Chạy `bash start.sh --tailscale` để nạp lại cả hai tài khoản. Lệnh này ngắt phiên đang mở. Dùng `bash start.sh` nếu chỉ cần localhost.
-4. Chạy `bash start.sh --tailscale --check-only` để kiểm tra lại. Chế độ này không nạp thay đổi. Kết quả phải có hai dòng PASS cho hai user và database tương ứng.
+Tại proxy-uat, nếu chưa có cấu hình thì chạy `cp -n sg.env.example sg.env` và điền host, port và thông tin đăng nhập SG. Dùng SSL mode require. File sg.env được Git bỏ qua, cần giữ riêng tư.
 
-Nếu không có sg.env hoặc mật khẩu trống, lần khởi động tiếp theo chỉ nạp user chính. Cả hai tài khoản cùng dùng host, port, SSL và quy tắc SQL của proxy. POSTGRES_DBNAME là database dùng để kiểm tra kết nối. PostgreSQL quyết định quyền truy cập của từng user.
+```bash
+# Chạy SG, chỉ localhost
+bash start.sh --sg
+# Hoặc mở cả Tailscale
+bash start.sh --sg --tailscale
+# Kiểm tra kết nối đã chạy
+bash start.sh --sg --tailscale --check-only
+# Dừng riêng SG
+bash ../scripts/docker.sh compose -p auxiliary-proxy-uat-sg -f compose.yaml down
+```
+
+DBeaver dùng 127.0.0.1 hoặc IP Tailscale của máy A, cổng 16136, database ezrxplussg-pgsqldb-uat, user ezrxplussg_db_uat, SSL mode require. Sau khi đổi mật khẩu, chạy lại lệnh khởi động SG. Xem log SQL và phiên tại logs/sg/.
 
 ## Client-supplied credentials: TCP tunnel
 
